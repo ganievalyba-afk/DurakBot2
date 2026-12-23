@@ -1,20 +1,22 @@
-# FrewCheat Telegram bot
+# Telegram bot
 
-Только Telegram-бот, без сайта. Меню на русском, каталог цифровых подписок, оплата Telegram Stars (XTR), выдача уникального ключа после подтверждённого платежа, профиль и простые команды администратора.
+## Free setup
 
-## Настройка
-1. Создай бота через @BotFather и сохрани новый токен в секрете хостинга. Не публикуй токен в GitHub и не отправляй его в чат.
-2. Создай Render Background Worker из этого репозитория, выбрав Blueprint `frewcheat/render.yaml`.
-3. В переменные окружения добавь `BOT_TOKEN` и `ADMIN_IDS` (твой числовой Telegram ID). При необходимости поменяй `SUPPORT_USERNAME`.
-4. Запусти worker. Он работает независимо от телефона; для постоянного хранения SQLite подключён диск Render.
+This bot runs as a Render Free web service using Telegram webhooks and Neon Free PostgreSQL.
 
-## Команды
-- `/start` — открыть меню
-- `/admin` — статистика (только ADMIN_IDS)
-- `/users` — число пользователей (админ)
-- `/keys` — последние выданные ключи (админ)
-- `/issue TELEGRAM_ID ИГРА СРОК` — вручную выдать ключ (админ). Игры: `pubg`, `standoff`, `nulls`, `brawl`; срок: `1`, `7`, `30` или `forever`.
+1. Create a Neon Free PostgreSQL project. Its free plan is $0 and does not require a credit card; stay within the included quotas.
+2. Copy the PostgreSQL connection string from Neon.
+3. In Render, set the environment variables:
+   - `BOT_TOKEN`: token from BotFather
+   - `DATABASE_URL`: Neon PostgreSQL connection string
+   - `ADMIN_IDS`: your numeric Telegram user ID
+   - `SUPPORT_USERNAME`: support username, for example `@your_support`
+4. Deploy the service.
 
-Цены в Stars заданы в `bot.py` в словаре `PLANS` и являются стартовыми значениями, их можно поменять до запуска.
+Do not paste tokens or database connection strings into chats or commit them to GitHub.
 
-Проект предназначен для легальных цифровых подписок, материалов и услуг. Он не предоставляет игровые читы, обходы защиты или вмешательство в игровые клиенты.
+## Free-tier limitations
+
+Render Free web services sleep after 15 minutes without inbound traffic and take about a minute to wake. They have an ephemeral filesystem, so this bot stores purchases and keys in Neon PostgreSQL rather than a local SQLite file. Neon Free has usage limits; if its monthly compute or network allowance is exhausted, database compute pauses until the next billing period. Keep an eye on the provider dashboard.
+
+Telegram Stars are used only for purchases inside Telegram. They do not pay for hosting.
