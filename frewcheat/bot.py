@@ -26,6 +26,12 @@ GAME_CODES = {
     "pubg": "PUBG", "standoff": "Standoff 2",
     "nulls": "Null's Brawl", "brawl": "Brawl Stars"
 }
+GAME_IMAGES = {
+    "PUBG": "https://www.pubgmobile.com/images/event/brandassets/down-logo5.png",
+    "Standoff 2": "https://png.klev.club/uploads/posts/2024-05/png-klev-club-h57e-p-nadpis-standoff-2-png-16.png",
+    "Null's Brawl": "https://nulls.gg/assets/img/nb-icon.png",
+    "Brawl Stars": "https://www.citypng.com/public/uploads/preview/hd-brawl-stars-logo-png-701751694787807fgd2stdjjh.png?v=2025091510"
+}
 PLANS = {"1 день": (1, 25), "7 дней": (7, 100), "30 дней": (30, 250), "Навсегда": (0, 700)}
 MENU = ReplyKeyboardMarkup(
     [["🎮 PUBG", "🎯 Standoff 2"], ["🟢 Null's Brawl", "⭐ Brawl Stars"],
@@ -89,7 +95,14 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def show_game(update, game):
     kb = [[InlineKeyboardButton(f"{name} — {price} ⭐", callback_data=f"buy|{game}|{name}")]
           for name, (_, price) in PLANS.items()]
-    await update.message.reply_text(f"{game}\nВыбери срок:", reply_markup=InlineKeyboardMarkup(kb))
+    markup = InlineKeyboardMarkup(kb)
+    caption = f"🎮 {game}\nВыбери срок подписки:"
+    try:
+        await update.message.reply_photo(
+            photo=GAME_IMAGES[game], caption=caption, reply_markup=markup
+        )
+    except Exception:
+        await update.message.reply_text(caption, reply_markup=markup)
 
 async def profile(update):
     with connect() as c:
