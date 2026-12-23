@@ -25,12 +25,22 @@ jobs:
         with:
           python-version: "3.10"
 
+      - name: Install Android SDK packages
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "Android sdkmanager not found"
+            exit 1
+          fi
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
       - name: Install Buildozer
         run: |
           python -m venv .venv
           . .venv/bin/activate
           python -m pip install --upgrade pip setuptools wheel
-          python -m pip install buildozer "Cython==0.29.36"
+          python -m pip install "buildozer==1.5.0" "Cython==0.29.36"
 
       - name: Build APK
         run: |
