@@ -93,7 +93,7 @@ async def admin(update:Update, context:ContextTypes.DEFAULT_TYPE):
     with connect() as c:
         users=c.execute("SELECT COUNT(*) n FROM users").fetchone()["n"]
         sales=c.execute("SELECT COUNT(*) n FROM purchases").fetchone()["n"]
-    await update.message.reply_text(f"🛠 Админ-панель\nПользователей: {users}\nПокупок: {sales}\nКоманды: /users, /keys")
+    await update.message.reply_text(f"🛠 Админ-панель\nПользователей: {users}\nПокупок: {sales}\nКоманды: /users, /keys, /issue")
 
 async def users_cmd(update:Update, context:ContextTypes.DEFAULT_TYPE):
     if update.effective_user.id not in ADMIN_IDS: return
@@ -104,6 +104,34 @@ async def keys_cmd(update:Update, context:ContextTypes.DEFAULT_TYPE):
     if update.effective_user.id not in ADMIN_IDS: return
     with connect() as c: rows=c.execute("SELECT user_id,game,plan,code FROM purchases ORDER BY id DESC LIMIT 20").fetchall()
     await update.message.reply_text("\n".join(f"{r['user_id']} | {r['game']} | {r['plan']} | {r['code']}" for r in rows) or "Покупок пока нет.")
+
+async def issue_cmd(update:Update, context:ContextTypes.DEFAULT_TYPE):
+    if update.effective_user.id not in ADMIN_IDS: return
+    if len(context.args) != 3:
+        await update.message.reply_text("Формат: /issue TELEGRAM_ID ИГРА СРОК\\nПример: /issue 123456 PUBG 7")
+        return
+    try:
+        uid=int(context.args[0])
+        game_arg=context.args[1].lower()
+        plan_arg=context.args[2].lower()
+        game_map={"pubg":"PUBG","standoff":"Standoff 2","nulls":"Null's Brawl","brawl":"Brawl Stars"}
+        game=game_map[game_arg]
+        plan={"1":"1 день","7":"7 дней","30":"30 дней","forever":"Навсегда"}[plan_arg]
+    except (ValueError,KeyError):
+        await update.message.reply_text("Игра: pubg, standoff, nulls, brawl. Срок: 1, 7, 30 или forever.")
+        return
+    days,_=PLANS[plan]
+    now=datetime.now(timezone.utc)
+    expiry=(now+timedelta(days=days)).isoformat() if days else None
+    key=new_key()
+    with connect() as c:
+        c.execute("INSERT INTO purchases(user_id,game,plan,code,charge_id,expires_at,paid_at) VALUES(?,?,?,?,?,?,?)",
+                  (uid,game,plan,key,"manual-"+secrets.token_hex(16),expiry,now.isoformat()))
+    try:
+        await context.bot.send_message(uid,f"Администратор выдал ключ FrewCheat.\\nИгра: {game}\\nСрок: {plan}\\nКлюч: {key}")
+        await update.message.reply_text("Ключ создан и отправлен пользователю.")
+    except Exception:
+        await update.message.reply_text(f"Ключ создан, но пользователь не открыл бота. Передай ему вручную: {key}")
 
 def main():
     init_db()
