@@ -1,0 +1,21 @@
+services:
+  - type: worker
+    name: frewcheat-bot
+    runtime: python
+    plan: starter
+    rootDir: frewcheat
+    buildCommand: pip install -r requirements.txt
+    startCommand: python bot.py
+    disk:
+      name: frewcheat-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: BOT_TOKEN
+        sync: false
+      - key: ADMIN_IDS
+        sync: false
+      - key: SUPPORT_USERNAME
+        value: "@support"
+      - key: DATABASE_PATH
+        value: /var/data/frewcheat.sqlite3
