@@ -1,0 +1,69 @@
+import random
+from collections import Counter
+
+SUITS = ["♠", "♥", "♦", "♣"]
+RANKS = list(range(6, 15))
+
+class DurakAI:
+    def __init__(self):
+        self.seen = Counter()
+        self.history = []
+
+    def beats(self, attack, defend, trump):
+        ar, ass = attack
+        dr, dss = defend
+
+        if dss == ass:
+            return dr > ar
+        return dss == trump and ass != trump
+
+    def choose_defense(self, attack, hand, trump):
+        options = [
+            c for c in hand
+            if self.beats(attack, c, trump)
+        ]
+
+        if not options:
+            return None
+
+        return min(
+            options,
+            key=lambda c: (
+                c[1] == trump,
+                c[0]
+            )
+        )
+
+    def choose_attack(self, hand, table_ranks):
+        options = [
+            c for c in hand
+            if c[0] in table_ranks
+        ]
+
+        if not options:
+            options = hand
+
+        return min(options, key=lambda c: c[0])
+
+    def remember(self, cards):
+        for card in cards:
+            self.seen[card] += 1
+
+    def best_move(self, hand, table_ranks, trump):
+        candidates = [
+            c for c in hand
+            if c[0] in table_ranks
+        ]
+
+        if not candidates:
+            return None
+
+        return min(
+            candidates,
+            key=lambda c: (
+                c[1] == trump,
+                c[0]
+            )
+        )
+
+# Карта: (значение, масть)
