@@ -37,7 +37,7 @@ GAME_IMAGES = {
     "Null's Brawl": "https://nulls.gg/assets/img/nb-icon.png",
     "Brawl Stars": "https://www.citypng.com/public/uploads/preview/hd-brawl-stars-logo-png-701751694787807fgd2stdjjh.png?v=2025091510"
 }
-PLANS = {"1 день": (1, 25), "7 дней": (7, 100), "30 дней": (30, 250), "Навсегда": (0, 700)}
+PLANS = {"1 день": (1, 100), "7 дней": (7, 300), "30 дней": (30, 500), "Навсегда": (0, 2000)}
 MENU = ReplyKeyboardMarkup(
     [["🎮 PUBG", "🎯 Standoff 2"], ["🟢 Null's Brawl", "⭐ Brawl Stars"],
      ["👤 Профиль", "💬 Поддержка"]], resize_keyboard=True
@@ -238,8 +238,8 @@ async def admin_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 "AND (expires_at IS NULL OR expires_at > %s)", (datetime.now(timezone.utc).isoformat(),)
             ).fetchone()["n"]
             stars = c.execute(
-                "SELECT COALESCE(SUM(CASE plan WHEN '1 день' THEN 25 WHEN '7 дней' THEN 100 "
-                "WHEN '30 дней' THEN 250 WHEN 'Навсегда' THEN 700 ELSE 0 END),0) AS n "
+                "SELECT COALESCE(SUM(CASE plan WHEN '1 день' THEN 100 WHEN '7 дней' THEN 300 "
+                "WHEN '30 дней' THEN 500 WHEN 'Навсегда' THEN 2000 ELSE 0 END),0) AS n "
                 "FROM purchases WHERE charge_id NOT LIKE 'manual-%'"
             ).fetchone()["n"]
         msg = f"📊 Статистика\nПользователей: {users}\nОплаченных заказов: {total}\nАктивных ключей: {active}\nПолучено: {stars} ⭐"
