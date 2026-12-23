@@ -8,38 +8,33 @@ on:
 jobs:
   build:
     runs-on: ubuntu-22.04
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install dependencies
+      - name: Install system dependencies
         run: |
-          sudo apt update
-          sudo apt install -y \
-            python3-pip \
-            python3-venv \
-            git \
-            zip \
-            unzip \
-            openjdk-17-jdk \
-            build-essential \
-            autoconf \
-            libtool \
-            pkg-config \
-            zlib1g-dev \
-            libncurses5-dev \
-            libffi-dev \
-            libssl-dev
+          sudo apt-get update
+          sudo apt-get install -y \
+            git zip unzip openjdk-17-jdk build-essential \
+            autoconf libtool pkg-config zlib1g-dev \
+            libncurses5-dev libffi-dev libssl-dev
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
 
       - name: Install Buildozer
         run: |
-          python3 -m pip install --user --upgrade pip
-          python3 -m pip install --user buildozer cython==0.29.36
+          python -m venv .venv
+          . .venv/bin/activate
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install buildozer "Cython==0.29.36"
 
       - name: Build APK
         run: |
-          export PATH="$HOME/.local/bin:$PATH"
+          . .venv/bin/activate
           buildozer android debug
 
       - name: Upload APK
@@ -47,3 +42,4 @@ jobs:
         with:
           name: DurakAI-APK
           path: bin/*.apk
+          if-no-files-found: error
