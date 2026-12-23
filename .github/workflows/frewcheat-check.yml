@@ -1,0 +1,19 @@
+name: Python check
+on:
+  push:
+    paths:
+      - "frewcheat/**"
+      - ".github/workflows/frewcheat-check.yml"
+  pull_request:
+    paths:
+      - "frewcheat/**"
+      - ".github/workflows/frewcheat-check.yml"
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m py_compile frewcheat/bot.py
