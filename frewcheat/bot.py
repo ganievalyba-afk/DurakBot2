@@ -112,6 +112,7 @@ def main():
     app.add_handler(CommandHandler("admin",admin))
     app.add_handler(CommandHandler("users",users_cmd))
     app.add_handler(CommandHandler("keys",keys_cmd))
+    app.add_handler(CommandHandler("issue",issue_cmd))
     app.add_handler(CallbackQueryHandler(buy_callback,pattern=r"^buy\|"))
     app.add_handler(PreCheckoutQueryHandler(precheckout))
     app.add_handler(MessageHandler(filters.SUCCESSFUL_PAYMENT,successful_payment))
