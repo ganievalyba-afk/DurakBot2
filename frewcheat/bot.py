@@ -1,3 +1,5 @@
+import asyncio
+import logging
 import os
 import secrets
 import string
@@ -6,13 +8,16 @@ from datetime import datetime, timedelta, timezone
 import psycopg
 from psycopg.rows import dict_row
 from telegram import (
-    Update, ReplyKeyboardMarkup, InlineKeyboardMarkup,
+    Bot, Update, ReplyKeyboardMarkup, InlineKeyboardMarkup,
     InlineKeyboardButton, LabeledPrice
 )
 from telegram.ext import (
     Application, CommandHandler, CallbackQueryHandler, MessageHandler,
-    PreCheckoutQueryHandler, ContextTypes, filters
+    PreCheckoutQueryHandler, ContextTypes, TypeHandler, filters
 )
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+logger = logging.getLogger("frewcheat")
 
 TOKEN = os.environ["BOT_TOKEN"]
 DATABASE_URL = os.environ["DATABASE_URL"]
@@ -331,9 +336,35 @@ async def handle_admin_input(update: Update, context: ContextTypes.DEFAULT_TYPE,
         result = "Неверный формат. Открой нужный пункт панели и введи данные по примеру."
     await update.message.reply_text(result, reply_markup=admin_keyboard())
 
+async def telegram_preflight():
+    bot = Bot(TOKEN)
+    try:
+        await bot.initialize()
+        me = await bot.get_me()
+        info = await bot.get_webhook_info()
+        logger.info(
+            "Telegram API OK; bot=%s; webhook_set=%s; pending_updates=%s; last_error_date=%s; last_error=%s",
+            me.username, bool(info.url), info.pending_update_count,
+            info.last_error_date, info.last_error_message
+        )
+    finally:
+        await bot.shutdown()
+
+async def log_update(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    logger.info("Incoming Telegram update id=%s", update.update_id)
+
+async def log_error(update: object, context: ContextTypes.DEFAULT_TYPE):
+    logger.error("Unhandled Telegram update error", exc_info=context.error)
+
 def main():
+    logger.info("Starting FrewCheat bot")
+    asyncio.run(telegram_preflight())
+    logger.info("Checking PostgreSQL connection and schema")
     init_db()
+    logger.info("PostgreSQL OK; building Telegram application")
     app = Application.builder().token(TOKEN).build()
+    app.add_error_handler(log_error)
+    app.add_handler(TypeHandler(Update, log_update), group=-1)
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("admin", admin))
     app.add_handler(CallbackQueryHandler(admin_callback, pattern=r"^admin:"))
@@ -342,6 +373,7 @@ def main():
     app.add_handler(MessageHandler(filters.SUCCESSFUL_PAYMENT, successful_payment))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, text_handler))
     host = os.environ["RENDER_EXTERNAL_HOSTNAME"]
+    logger.info("Starting webhook listener at https://%s/telegram on port %s", host, os.environ.get("PORT", "10000"))
     app.run_webhook(
         listen="0.0.0.0", port=int(os.environ.get("PORT", "10000")),
         url_path="telegram", webhook_url=f"https://{host}/telegram",
