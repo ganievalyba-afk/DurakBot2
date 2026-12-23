@@ -1,69 +1,228 @@
-import random
-from collections import Counter
+name: Build Durak AI APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt update
+          sudo apt install -y \
+            python3-pip \
+            python3-venv \
+            git \
+            zip \
+            unzip \
+            openjdk-17-jdk \
+            build-essential \
+            autoconf \
+            libtool \
+            pkg-config \
+            zlib1g-dev \
+            libncurses5-dev \
+            libffi-dev \
+            libssl-dev
+
+      - name: Install Buildozer
+        run: |
+          python3 -m pip install --user --upgrade pip
+          python3 -m pip install --user buildozer cython==0.29.36
+
+      - name: Build APK
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          buildozer android debug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: DurakAI-APK
+          path: bin/*.apk
+          import random
+from kivy.app import App
+from kivy.uix.boxlayout import BoxLayout
+from kivy.uix.gridlayout import GridLayout
+from kivy.uix.button import Button
+from kivy.uix.label import Label
 
 SUITS = ["♠", "♥", "♦", "♣"]
 RANKS = list(range(6, 15))
+NAMES = dict(zip(RANKS, ["6","7","8","9","10","J","Q","K","A"]))
+
+def beats(a, b, trump):
+    ar, ass = a
+    br, bs = b
+    if ass == bs:
+        return br > ar
+    return bs == trump and ass != trump
 
 class DurakAI:
     def __init__(self):
-        self.seen = Counter()
-        self.history = []
+        self.reset()
 
-    def beats(self, attack, defend, trump):
-        ar, ass = attack
-        dr, dss = defend
+    def reset(self):
+        deck = [(r, s) for s in SUITS for r in RANKS]
+        random.shuffle(deck)
+        self.player = deck[:6]
+        self.bot = deck[6:12]
+        self.deck = deck[12:]
+        self.trump = self.deck[-1][1]
+        self.table = []
+        self.turn = "player"
+        self.finished = False
 
-        if dss == ass:
-            return dr > ar
-        return dss == trump and ass != trump
-
-    def choose_defense(self, attack, hand, trump):
-        options = [
-            c for c in hand
-            if self.beats(attack, c, trump)
-        ]
-
-        if not options:
+    def choose_attack(self):
+        if not self.bot:
             return None
-
-        return min(
-            options,
-            key=lambda c: (
-                c[1] == trump,
-                c[0]
-            )
-        )
-
-    def choose_attack(self, hand, table_ranks):
-        options = [
-            c for c in hand
-            if c[0] in table_ranks
-        ]
-
-        if not options:
-            options = hand
-
-        return min(options, key=lambda c: c[0])
-
-    def remember(self, cards):
-        for card in cards:
-            self.seen[card] += 1
-
-    def best_move(self, hand, table_ranks, trump):
-        candidates = [
-            c for c in hand
-            if c[0] in table_ranks
-        ]
-
-        if not candidates:
+        ranks = {c[0] for pair in self.table for c in pair if c}
+        choices = [c for c in self.bot if c[0] in ranks]
+        if not choices:
             return None
+        return min(choices, key=lambda c: (c[1] == self.trump, c[0]))
 
-        return min(
-            candidates,
-            key=lambda c: (
-                c[1] == trump,
-                c[0]
-            )
+    def choose_defense(self):
+        attack = next((a for a, b in self.table if b is None), None)
+        if attack is None:
+            return None
+        choices = [c for c in self.bot if beats(attack, c, self.trump)]
+        if not choices:
+            return None
+        return min(choices, key=lambda c: (c[1] == self.trump, c[0]))
+
+    def draw(self, hand):
+        while len(hand) < 6 and self.deck:
+            hand.append(self.deck.pop(0))
+
+    def refill(self):
+        self.draw(self.player)
+        self.draw(self.bot)
+
+class DurakApp(App):
+    def build(self):
+        self.game = DurakAI()
+        self.root_box = BoxLayout(orientation="vertical", padding=8, spacing=8)
+        self.info = Label(size_hint_y=None, height=65)
+        self.root_box.add_widget(self.info)
+
+        self.table_label = Label(size_hint_y=None, height=65)
+        self.root_box.add_widget(self.table_label)
+
+        self.cards = GridLayout(cols=3, size_hint_y=None, height=180)
+        self.root_box.add_widget(self.cards)
+
+        self.message = Label()
+        self.root_box.add_widget(self.message)
+
+        self.buttons = BoxLayout(size_hint_y=None, height=55)
+        self.root_box.add_widget(self.buttons)
+
+        self.refresh()
+        return self.root_box
+
+    def name(self, c):
+        return NAMES[c[0]] + c[1]
+
+    def refresh(self):
+        g = self.game
+        self.info.text = f"КОЗЫРЬ: {g.trump} | Колода: {len(g.deck)} | Твои карты: {len(g.player)} | Бот: {len(g.bot)}"
+        self.table_label.text = "Стол: " + "   ".join(
+            self.name(a) + " → " + (self.name(b) if b else "?")
+            for a, b in g.table
         )
+        self.cards.clear_widgets()
 
-# Карта: (значение, масть)
+        for c in g.player:
+            btn = Button(text=self.name(c))
+            btn.bind(on_release=lambda b, card=c: self.player_move(card))
+            self.cards.add_widget(btn)
+
+        self.buttons.clear_widgets()
+        for text, action in [
+            ("Взять", self.take),
+            ("Бито", self.finish_round),
+            ("Новая игра", self.new_game)
+        ]:
+            btn = Button(text=text)
+            btn.bind(on_release=action)
+            self.buttons.add_widget(btn)
+
+    def player_move(self, card):
+        g = self.game
+        if g.finished or g.turn != "player":
+            return
+
+        if not g.table:
+            g.table.append((card, None))
+            g.player.remove(card)
+            g.turn = "bot"
+            self.bot_turn()
+        else:
+            attack = next((a for a, b in g.table if b is None), None)
+            if attack:
+                if beats(attack, card, g.trump):
+                    g.table = [(a, card) if b is None else (a, b) for a, b in g.table]
+                    g.player.remove(card)
+                    g.turn = "bot"
+                    self.bot_turn()
+                else:
+                    self.message.text = "Эта карта не может побить!"
+        self.refresh()
+
+    def bot_turn(self):
+    g = self.game
+        if not g.table:
+            card = g.choose_attack()
+            if card:
+                g.bot.remove(card)
+                g.table.append((card, None))
+                self.message.text = "Бот атакует!"
+            else:
+                g.turn = "player"
+        else:
+            card = g.choose_defense()
+            if card:
+                g.bot.remove(card)
+                g.table = [(a, card) if b is None else (a, b) for a, b in g.table]
+                self.message.text = "Бот отбился!"
+            else:
+                g.bot.extend([a for a, b in g.table] + [b for a, b in g.table if b])
+                g.table.clear()
+                g.turn = "player"
+                self.message.text = "Бот взял карты!"
+
+    def take(self, instance):
+        g = self.game
+        if g.table:
+            g.player.extend([a for a, b in g.table] + [b for a, b in g.table if b])
+            g.table.clear()
+            g.turn = "bot"
+            self.bot_turn()
+            g.refill()
+            self.refresh()
+
+    def finish_round(self, instance):
+        g = self.game
+        if g.table and all(b is not None for a, b in g.table):
+            g.table.clear()
+            g.refill()
+            g.turn = "player"
+            self.message.text = "Раунд завершён!"
+            self.refresh()
+
+    def new_game(self, instance=None):
+        self.game.reset()
+        self.message.text = "Новая партия!"
+        self.refresh()
+
+if name == "__main__":
+    DurakApp().run()
+    
