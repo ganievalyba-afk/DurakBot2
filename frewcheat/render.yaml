@@ -6,7 +6,6 @@ services:
     rootDir: frewcheat
     buildCommand: pip install -r requirements.txt
     startCommand: python bot.py
-    healthCheckPath: /
     envVars:
       - key: BOT_TOKEN
         sync: false
