@@ -19,7 +19,8 @@ def init_db():
         c.execute("CREATE TABLE IF NOT EXISTS users(user_id INTEGER PRIMARY KEY, username TEXT)")
         c.execute("""CREATE TABLE IF NOT EXISTS purchases(
             id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, game TEXT NOT NULL,
-            plan TEXT NOT NULL, code TEXT UNIQUE NOT NULL, expires_at TEXT, paid_at TEXT NOT NULL)""")
+            plan TEXT NOT NULL, code TEXT UNIQUE NOT NULL, charge_id TEXT UNIQUE NOT NULL,
+            expires_at TEXT, paid_at TEXT NOT NULL)""")
 
 def new_key():
     alphabet=string.ascii_uppercase+string.digits
@@ -60,7 +61,9 @@ async def precheckout(update:Update, context:ContextTypes.DEFAULT_TYPE):
     q=update.pre_checkout_query
     try:
         parts=q.invoice_payload.split(":")
-        valid=len(parts)==4 and int(parts[1])==q.from_user.id and parts[2] in GAMES.values() and parts[3] in PLANS
+        valid=(len(parts)==4 and int(parts[1])==q.from_user.id and
+               parts[2] in GAMES.values() and parts[3] in PLANS and
+               q.currency=="XTR" and q.total_amount==PLANS[parts[3]][1])
     except Exception: valid=False
     await q.answer(ok=valid,error_message=None if valid else "Платёж не прошёл проверку. Напиши в поддержку.")
 
@@ -69,13 +72,16 @@ async def successful_payment(update:Update, context:ContextTypes.DEFAULT_TYPE):
     try: _,uid,game,plan=payment.invoice_payload.split(":",3); uid=int(uid)
     except Exception:
         await update.message.reply_text("Платёж получен, но заказ требует проверки поддержки."); return
+    if uid != update.effective_user.id or game not in GAMES.values() or plan not in PLANS or payment.currency!="XTR" or payment.total_amount!=PLANS[plan][1]:
+        await update.message.reply_text("Платёж получен, но данные заказа не совпали. Напиши в поддержку.")
+        return
     days,_=PLANS[plan]; now=datetime.now(timezone.utc)
     expiry=(now+timedelta(days=days)).isoformat() if days else None
     with connect() as c:
-        exists=c.execute("SELECT code FROM purchases WHERE code=?",(payment.telegram_payment_charge_id,)).fetchone()
+        exists=c.execute("SELECT code FROM purchases WHERE charge_id=?",(payment.telegram_payment_charge_id,)).fetchone()
         if exists: return
         key=new_key()
-        c.execute("INSERT INTO purchases(user_id,game,plan,code,expires_at,paid_at) VALUES(?,?,?,?,?,?)",(uid,game,plan,key,expiry,now.isoformat()))
+        c.execute("INSERT INTO purchases(user_id,game,plan,code,charge_id,expires_at,paid_at) VALUES(?,?,?,?,?,?,?)",(uid,game,plan,key,payment.telegram_payment_charge_id,expiry,now.isoformat()))
     await update.message.reply_text(f"Оплата прошла!\nИгра: {game}\nСрок: {plan}\nТвой ключ: {key}\nОн также сохранён в профиле.",reply_markup=MENU)
     for admin in ADMIN_IDS:
         try: await context.bot.send_message(admin,f"Новая оплата: {uid} — {game}, {plan}, {payment.total_amount} ⭐")
