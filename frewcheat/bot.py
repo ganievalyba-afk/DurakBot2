@@ -19,6 +19,9 @@ from telegram.ext import (
 )
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+# HTTPX logs full request URLs, which include the Telegram bot token. Never log them.
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
 logger = logging.getLogger("frewcheat")
 
 TOKEN = os.environ["BOT_TOKEN"]
