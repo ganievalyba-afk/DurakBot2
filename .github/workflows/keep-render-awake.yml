@@ -1,0 +1,26 @@
+name: Keep FrewCheat awake
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Send inbound request to Render
+        run: |
+          for attempt in 1 2 3; do
+            if curl --silent --show-error --max-time 20 -o /dev/null "https://frewcheat-bot.onrender.com/telegram"; then
+              echo "Render received keep-awake request (HTTP response may be 405 for GET; that is expected)."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Could not reach Render after retries."
+          exit 1
