@@ -3,6 +3,8 @@ import logging
 import os
 import secrets
 import string
+import sys
+import threading
 from datetime import datetime, timedelta, timezone
 
 import psycopg
@@ -356,8 +358,16 @@ async def log_update(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def log_error(update: object, context: ContextTypes.DEFAULT_TYPE):
     logger.error("Unhandled Telegram update error", exc_info=context.error)
 
+def restart_process():
+    logger.warning("Scheduled 30-minute process restart")
+    os.execv(sys.executable, [sys.executable, *sys.argv])
+
+
 def main():
     logger.info("Starting FrewCheat bot")
+    restart_timer = threading.Timer(30 * 60, restart_process)
+    restart_timer.daemon = True
+    restart_timer.start()
     asyncio.run(telegram_preflight())
     logger.info("Checking PostgreSQL connection and schema")
     init_db()
