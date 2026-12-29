@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#111416"><title>Лихие 90-е — Зареченск</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#15191a;color:#f4ead8;font-family:Arial,sans-serif;touch-action:none}
+#game{position:fixed;inset:0;overflow:hidden;background:#222}
+#scene{position:absolute;inset:-3%;background:url("assets/zarечensk-1995.jpg") center center/cover no-repeat;transform:scale(1.05);transition:transform .12s linear;filter:saturate(.8) contrast(1.06)}
+#shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#0b111744,transparent 35%,#080b0c66),radial-gradient(ellipse,transparent 48%,#05060677)}
+#hud{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.pill{background:#121719df;border:1px solid #b59764;border-radius:11px;padding:9px 11px;font-size:13px;line-height:1.35;box-shadow:0 3px 14px #0008}.pill strong{color:#efc77d}.right{text-align:right}
+#mission{position:absolute;top:calc(78px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#101516d9;border:1px solid #b5976480;border-radius:20px;padding:7px 12px;font-size:11px;white-space:nowrap}
+#controls{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom));left:14px;right:14px;display:flex;align-items:end;justify-content:space-between}
+#stick{width:116px;height:116px;border:1px solid #e8d4a577;background:#11171988;border-radius:50%;position:relative;touch-action:none;backdrop-filter:blur(4px)}
+#nub{position:absolute;width:44px;height:44px;border-radius:50%;background:#d6b77cdd;border:2px solid #fff9;left:35px;top:35px;box-shadow:0 3px 8px #0008}
+.actions{display:flex;flex-direction:column;gap:8px;align-items:end}
+button{color:#f5e8d0;background:#171d1def;border:1px solid #d5b77d;border-radius:11px;padding:13px 15px;font-size:12px;font-weight:bold;min-width:132px;box-shadow:0 3px 12px #0008}
+#toast{position:absolute;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:90%;background:#111819ed;border:1px solid #b59764;border-radius:10px;padding:10px 13px;font-size:13px;text-align:center;display:none}
+#dialog{position:absolute;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:18px}
+.box{width:min(420px,100%);background:#1b2222;border:1px solid #c1a06a;border-radius:16px;padding:19px;box-shadow:0 15px 40px #000b}.box h2{margin:0 0 8px;color:#edc77f;font-size:20px}.box p{font-size:14px;line-height:1.5;color:#e8dfd1}.box button{width:100%;margin-top:8px}
+#rotate{display:none;position:absolute;inset:0;background:#111;color:white;align-items:center;justify-content:center;text-align:center;padding:30px}
+@media (orientation:landscape){#rotate{display:flex}#game>*:not(#rotate){display:none}}
+</style></head><body><div id="game">
+<div id="scene"></div><div id="shade"></div>
+<div id="hud"><div class="pill">ЗАРЕЧЕНСК · 1995<br><strong id="money">5 000 ₽</strong></div><div class="pill right">ДЕНЬ <strong id="day">1</strong><br><span id="clock">08:00</span></div></div>
+<div id="mission">ЗАДАНИЕ: найти первую работу</div><div id="toast"></div>
+<div id="controls"><div id="stick"><div id="nub"></div></div><div class="actions"><button id="inspect">ОСМОТРЕТЬСЯ</button><button id="interact">ВЗАИМОДЕЙСТВИЕ</button></div></div>
+<div id="dialog"><div class="box"><h2 id="title"></h2><p id="desc"></p><button id="do"></button><button id="back">НАЗАД</button></div></div>
+<div id="rotate">Поверни телефон вертикально<br><br>Игра рассчитана на экран 9:16.</div></div>
+<script>
+(()=>{let money=5000,day=1,minutes=480,dx=0,dy=0,holding=false,jobDone=false,room=false,turn=0,lookX=0,lookY=0;
+const e=id=>document.getElementById(id),scene=e('scene');
+function update(){e('money').textContent=money.toLocaleString('ru-RU')+' ₽';e('day').textContent=day;e('clock').textContent=String(Math.floor(minutes/60)%24).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0')}
+function toast(t){e('toast').textContent=t;e('toast').style.display='block';clearTimeout(window.tt);window.tt=setTimeout(()=>e('toast').style.display='none',2800)}
+function dialog(t,d,b,fn){e('title').textContent=t;e('desc').textContent=d;e('do').textContent=b;e('do').onclick=()=>{fn();e('dialog').style.display='none';update()};e('dialog').style.display='flex'}
+e('back').onclick=()=>e('dialog').style.display='none';
+e('inspect').onclick=()=>{turn++;lookX=((turn%5)-2)*2;scene.style.transform='scale(1.12) translateX('+lookX+'%) translateY('+lookY+'%)';toast('Зареченск, 1995 год. У рынка ищут рабочих. Осмотрись и найди возможность заработать.')};
+e('interact').onclick=()=>{if(!jobDone){dialog('Рынок «Южный»','Хозяин рынка ищет грузчика разгрузить коробки. Смена займёт несколько часов.','Выйти на смену (+1 200 ₽)',()=>{money+=1200;minutes+=240;jobDone=true;e('mission').textContent='ЗАДАНИЕ: найти комнату';toast('Смена окончена. Ты заработал 1 200 рублей!')})}else if(!room){dialog('Комната на улице Мира','Хозяйка сдаёт небольшую комнату в коммунальной квартире. Залог — 3 000 рублей.','Снять комнату (−3 000 ₽)',()=>{if(money>=3000){money-=3000;room=true;e('mission').textContent='ЗАДАНИЕ: начать новую жизнь';toast('Комната теперь твоя. Это только начало.')}else toast('Пока не хватает денег на залог.')})}else dialog('Твоя комната','Небольшая комната в коммуналке. Теперь можно искать новые возможности в городе.','Продолжить',()=>toast('Новые районы и сюжетные задания появятся в следующей версии.'))};
+const stick=e('stick'),nub=e('nub');function move(ev){let r=stick.getBoundingClientRect(),x=ev.clientX-r.left-r.width/2,y=ev.clientY-r.top-r.height/2,m=Math.hypot(x,y),max=35;if(m>max){x=x/m*max;y=y/m*max}dx=x/max;dy=y/max;nub.style.transform='translate('+x+'px,'+y+'px)'}
+stick.onpointerdown=ev=>{holding=true;stick.setPointerCapture(ev.pointerId);move(ev)};stick.onpointermove=ev=>{if(holding)move(ev)};function reset(){holding=false;dx=dy=0;nub.style.transform=''}stick.onpointerup=reset;stick.onpointercancel=reset;
+let last=Date.now();setInterval(()=>{let now=Date.now(),dt=Math.min((now-last)/1000,.3);last=now;if(holding){minutes+=dt*1.5;lookX+=dx*dt*2;lookY+=dy*dt*1.3;lookX=Math.max(-8,Math.min(8,lookX));lookY=Math.max(-4,Math.min(4,lookY));scene.style.transform='scale(1.12) translate('+lookX+'%,'+lookY+'%)'}update()},150);update();
+})();
+</script></body></html>
