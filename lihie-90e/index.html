@@ -13,8 +13,8 @@
 (()=>{const $=id=>document.getElementById(id),canvas=$('scene'),ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
 const places={street:{name:'УЛИЦА МИРА',unlocked:true,desc:'Твой район'},market:{name:'РЫНОК «ЮЖНЫЙ»',unlocked:false,desc:'Торговые ряды'},station:{name:'ВОКЗАЛ',unlocked:false,desc:'Работа и новые знакомства'},yard:{name:'ДВОР-КОЛОДЕЦ',unlocked:false,desc:'Соседи и слухи'},room:{name:'КОММУНАЛКА',unlocked:false,desc:'Твой новый угол'}};
 let s={cash:5000,day:1,rep:0,loc:'street',mode:'intro',jobDone:false,roomOwned:false,missionMarket:false,text:'Зареченск, 1995 год. У тебя 5 000 рублей, старая куртка и целая жизнь впереди. Что будешь делать?',speaker:'ТВОЯ ИСТОРИЯ'};
-try{const old=JSON.parse(localStorage.getItem('lihie-map-save')||'{}');s={...s,...old};if(!places[s.loc])s.loc='street'}catch(e){}
-function save(){localStorage.setItem('lihie-map-save',JSON.stringify(s));$('cash').textContent=s.cash.toLocaleString('ru-RU')+' ₽';$('day').textContent=s.day;$('rep').textContent=s.rep;$('loc').textContent=places[s.loc].name}
+try{const old=JSON.parse(localStorage.getItem('lihie-map-save')||'{}');s={...s,...old};if(!places[s.loc])s.loc='street';(s.unlocked||['street']).forEach(id=>{if(places[id])places[id].unlocked=true})}catch(e){}
+function save(){s.unlocked=Object.keys(places).filter(id=>places[id].unlocked);localStorage.setItem('lihie-map-save',JSON.stringify(s));$('cash').textContent=s.cash.toLocaleString('ru-RU')+' ₽';$('day').textContent=s.day;$('rep').textContent=s.rep;$('loc').textContent=places[s.loc].name}
 function unlock(id){places[id].unlocked=true}
 function say(text,speaker='ТВОЯ ИСТОРИЯ',mode='free'){s.text=text;s.speaker=speaker;s.mode=mode;render()}
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
