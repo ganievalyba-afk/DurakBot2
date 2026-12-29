@@ -60,13 +60,36 @@ rect(0,250,240,5,'#c2b28c');rect(0,255,240,3,'#8e8a73');for(let x=12;x<240;x+=45
 ctx.fillStyle='#29352f';ctx.fillRect(0,354,240,6);
 /* kiosk / entry structure */
 rect(153,196,68,53,'#70513b');rect(149,190,76,10,'#b99b63');rect(160,205,53,13,'#344b49');rect(164,207,44,5,'#d5bd8a');rect(158,225,57,3,'#4d4034');
-/* player shadow and readable pixel character */
-rect(104,282,29,5,'#202a26aa');
-rect(111,226,14,13,'#b78665');rect(109,222,17,6,'#332e29');rect(108,220,19,4,'#252621');
-rect(108,240,20,25,'#39443e');rect(106,242,4,19,'#b78665');rect(128,242,4,19,'#b78665');rect(108,263,8,17,'#252d2b');rect(120,263,8,17,'#252d2b');rect(105,278,12,5,'#191f1e');rect(119,278,12,5,'#191f1e');
-rect(111,229,3,3,'#282b27');rect(121,229,3,3,'#282b27');rect(116,234,3,2,'#754e43');rect(110,243,16,3,'#56645a');
-/* subtle weather specks */
-for(let i=0;i<26;i++){const x=(i*47+s.day*9)%240,y=(i*31+s.day*13)%210;rect(x,y,1,2,night?'#d7d0b2': '#e5dfc8')}
+/* player sprite: outfit evolves with career and purchases */
+rect(101,282,35,6,'#202a26aa');
+const outfit=s.prestige.includes('suit')?'#8f3048':s.prestige.includes('leather')?'#292d2b':s.prestige.includes('tracksuit')?'#315b79':s.shadowRank>=3?'#242a2c':s.rep>=5?'#596b62':'#48534c';
+const shirt=s.prestige.includes('suit')?'#e7d8bd':s.shadowRank>=3?'#d8d1c3':'#b9b19d';
+const pants=s.prestige.includes('suit')?'#292b30':'#303735';
+rect(111,226,14,13,'#b78665');
+if(s.prestige.includes('suit')||s.shadowRank>=3){rect(109,221,18,7,'#292925');rect(108,220,20,3,'#171a19');rect(116,239,4,24,shirt);rect(113,239,10,5,'#c7b99d');}
+else if(s.prestige.includes('leather')){rect(108,221,19,8,'#292a27');rect(107,220,21,3,'#191b19');rect(107,239,22,25,outfit);rect(108,244,20,3,'#4d514b');}
+else {rect(109,222,18,6,'#332e29');rect(108,220,20,4,'#252621');}
+rect(108,240,20,25,outfit);rect(106,242,4,19,'#b78665');rect(128,242,4,19,'#b78665');rect(108,263,8,17,pants);rect(120,263,8,17,pants);rect(105,278,12,5,'#191f1e');rect(119,278,12,5,'#191f1e');
+rect(111,229,3,3,'#282b27');rect(121,229,3,3,'#282b27');rect(116,234,3,2,'#754e43');
+if(s.prestige.includes('suit')){rect(117,242,2,12,'#e3c36f');rect(126,242,3,8,'#e3c36f');}
+if(s.prestige.includes('tracksuit')){rect(109,244,18,3,'#e6d8b8');rect(110,254,16,2,'#e6d8b8');}
+
+/* richer 1995 street dressing */
+if(s.loc==='street'){
+  rect(4,187,49,5,'#4b4032');rect(7,179,43,9,'#a58c61');rect(10,181,37,5,'#5d6c61');
+  rect(7,172,3,7,'#4b4032');rect(48,172,3,7,'#4b4032');
+  rect(13,184,2,2,'#d7c08b');rect(26,184,2,2,'#d7c08b');rect(39,184,2,2,'#d7c08b');
+}
+if(s.loc==='market'||s.loc==='station'){
+  rect(5,198,45,3,'#c7b68f');rect(9,201,3,10,'#4c4438');rect(43,201,3,10,'#4c4438');
+}
+if(s.loc==='room'){
+  rect(15,240,64,5,'#493f34');rect(20,245,6,18,'#3a3b34');rect(68,245,6,18,'#3a3b34');
+  rect(27,225,35,12,'#8a765a');rect(30,228,29,6,'#c7b48b');
+}
+/* snow on ledges and drifting flakes */
+for(let x=0;x<240;x+=24){rect(x,209+(x%3)*2,14,2,'#d6d5ca');rect(x+9,249,8,2,'#c8c8bd')}
+for(let i=0;i<42;i++){const x=(i*47+s.day*9)%240,y=(i*31+s.day*13)%210;rect(x,y,1,2,night?'#d7d0b2':'#eee9dc')}
 }
 function spots(){let arr=[];if(s.loc==='street')arr=[['🏪','Магазин',78,62,'shop'],['🚗','Машина',24,68,'car'],['🧍','Прохожий',78,79,'person']];else if(s.loc==='market')arr=[['🧑‍🌾','Хозяин рынка',76,59,'boss'],['📦','Товарные ряды',24,57,'goods']];else if(s.loc==='station')arr=[['🚉','Дежурный',50,55,'worker']];else if(s.loc==='editor')arr=[['📰','Редактор',72,58,'editor'],['📄','Объявления',25,58,'notices']];else arr=[['🧓','Сосед',75,59,'neighbor'],['🚪','Подъезд',25,58,'door']];
 $('hotspots').innerHTML='';arr.forEach(([ico,label,x,y,key])=>{let b=document.createElement('button');b.className='hot';b.style.left=x+'%';b.style.top=y+'%';b.textContent=ico;b.setAttribute('aria-label',label);b.onclick=()=>interact(key);$('hotspots').appendChild(b)})}
