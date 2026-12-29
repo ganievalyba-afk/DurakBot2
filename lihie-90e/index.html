@@ -7,7 +7,7 @@
 <section class="world"><canvas id="scene" width="240" height="360"></canvas><div class="loc" id="loc">УЛИЦА МИРА</div><div class="hint">Нажми на значок рядом</div><div class="toast" id="toast" aria-live="polite"></div><div class="hotspots" id="hotspots"></div>
 <div class="overlay" id="map"><h2>Карта Зареченска</h2><div class="sub">Новые места открываются по ходу истории</div><div class="mapgrid" id="mapgrid"></div><button class="close" id="closeMap">ЗАКРЫТЬ КАРТУ</button></div>
 <div class="overlay" id="missions"><h2>Задания</h2><div class="sub">Твои ближайшие цели</div><div id="missionList"></div><button class="close" id="closeMissions">ЗАКРЫТЬ</button></div></section>
-<footer class="bottom"><div class="speaker" id="speaker">ТВОЯ ИСТОРИЯ</div><div class="dialog" id="dialog"></div><div class="actions" id="actions"></div></footer>
+<footer class="bottom"><div class="speaker" id="speaker">ТВОЯ ИСТОРИЯ</div><div class="dialog" id="dialog"></div><div class="actions" id="actions"></div><button id="notebookBtn" class="mapBtn" style="width:100%;margin-top:8px">▤ ЗАПИСНАЯ КНИЖКА</button></footer>
 </main>
 <script>
 (()=>{const $=id=>document.getElementById(id),canvas=$('scene'),ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
