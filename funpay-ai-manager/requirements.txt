@@ -1,2 +1,2 @@
-# Dependencies will be pinned after the integration version is selected.
-python-dotenv
+aiogram>=3.13,<4
+python-dotenv>=1.0,<2
