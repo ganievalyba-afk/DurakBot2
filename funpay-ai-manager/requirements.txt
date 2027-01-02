@@ -1,0 +1,2 @@
+# Dependencies will be pinned after the integration version is selected.
+python-dotenv
